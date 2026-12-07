@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: CloudStorage
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 105MB
+  datasource:
+    username: postgres
+    password: 1
+    url: jdbc:postgresql://localhost:5432/cloud
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yml
+    enabled: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 12345678
+minio:
+  url: http://localhost:9090
+  username: admin
+  password: 12345678
+  bucket: user-files
+
+
+
