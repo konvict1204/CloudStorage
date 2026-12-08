@@ -10,6 +10,7 @@
 
 <h2>Деплой:</h2>
 <h3>Необходимо скачать репозитории и запустить docker-compose.yaml</h3>
+
 ```bash
 docker compose up
 ```
