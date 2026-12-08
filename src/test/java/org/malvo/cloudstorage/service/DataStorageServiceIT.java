@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.malvo.cloudstorage.exception.ErrorMessages.*;
 
 
-@SpringJUnitConfig({MinioTestContainer.class, MinioConfig.class, DataStorageServiceImpl.class})
+@SpringJUnitConfig({MinioTestContainer.class, MinioConfig.class, MinioDataStorage.class})
 public class DataStorageServiceIT {
     private final String bucket = "user-files";
     MockMultipartFile dummy1 = new MockMultipartFile("file", "test.txt",

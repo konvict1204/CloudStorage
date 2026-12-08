@@ -13,34 +13,43 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
+import java.util.Optional;
+
 import static org.malvo.cloudstorage.exception.ErrorMessages.*;
+import static org.springframework.http.HttpStatus.*;
 
 @RestControllerAdvice
 @Slf4j
-public class ApplicationExceptionAdvice {
+public class GlobalExceptionAdvice {
 
-    @ExceptionHandler(UserAlreadyExistException.class)
-    public ResponseEntity<ErrorDto> handleUserAlreadyExistException(UserAlreadyExistException ex) {
+    @ExceptionHandler({UserAlreadyExistException.class,
+             ResourceAlreadyExistsException.class})
+    public ResponseEntity<ErrorDto> handleUserAlreadyExistException(Exception ex) {
         log.warn(ex.getMessage(), ex);
-        return ResponseEntity.status(409).body(new ErrorDto(ex.getMessage()));
+        return buildConflictDto(ex.getMessage());
+    }
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorDto> handleAuthException(Exception ex) {
+        log.warn(USER_NOT_AUTHORIZED, ex);
+        return buildUnauthorizedDto(USER_NOT_AUTHORIZED);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorDto> handleBadCredentialsException(BadCredentialsException ex) {
         log.warn(USERNAME_OR_PASSWORD_IS_WRONG, ex);
-        return ResponseEntity.status(401).body(new ErrorDto(USERNAME_OR_PASSWORD_IS_WRONG));
+        return buildUnauthorizedDto(USERNAME_OR_PASSWORD_IS_WRONG);
     }
 
     @ExceptionHandler(UserNotAuthenticated.class)
     public ResponseEntity<ErrorDto> handleUserNotAuthenticated(UserNotAuthenticated ex) {
         log.warn(USER_NOT_AUTHENTICATED, ex);
-        return ResponseEntity.status(401).body(new ErrorDto(USER_NOT_AUTHENTICATED));
+        return buildUnauthorizedDto(USER_NOT_AUTHENTICATED);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorDto> handleResourceNotFoundException(ResourceNotFoundException ex) {
         log.warn(ex.getMessage(), ex);
-        return ResponseEntity.status(404).body(new ErrorDto(ex.getMessage()));
+        return ResponseEntity.status(NOT_FOUND).body(new ErrorDto(ex.getMessage()));
     }
 
     @ExceptionHandler({HandlerMethodValidationException.class,
@@ -48,41 +57,43 @@ public class ApplicationExceptionAdvice {
     public ResponseEntity<ErrorDto> handleValidationException(Exception ex, HttpServletRequest request) {
         log.warn(ex.getMessage(), ex);
         if (request.getRequestURI().equals("/api/resource/search")) {
-            return ResponseEntity.status(400).body(new ErrorDto(INVALID_OR_MISSING_QUERY));
+            return buildBadRequestDto(INVALID_OR_MISSING_QUERY);
         } else if (request.getRequestURI().equals("/api/directory") && request.getMethod().equals("POST")) {
-            return ResponseEntity.status(400).body(new ErrorDto(INVALID_OR_MISSING_PATH_TO_NEW_DIRECTORY));
+            return buildBadRequestDto(INVALID_OR_MISSING_PATH_TO_NEW_DIRECTORY);
         }
 
-        return ResponseEntity.status(400).body(new ErrorDto(INVALID_OR_MISSING_PATH));
+        return buildBadRequestDto(INVALID_OR_MISSING_PATH);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorDto> handleValidationException(MethodArgumentNotValidException ex) {
-        log.warn(VALIDATION_EXCEPTION, ex);
-        return ResponseEntity.status(400).body(new ErrorDto(VALIDATION_EXCEPTION));
-    }
+        Optional<String> message = Optional.ofNullable(ex.getBindingResult().getFieldError().getDefaultMessage());
 
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ErrorDto> handleAuthException(Exception ex) {
-        log.warn(USER_NOT_AUTHORIZED, ex);
-        return ResponseEntity.status(401).body(new ErrorDto(USER_NOT_AUTHORIZED));
-    }
-
-    @ExceptionHandler(ResourceAlreadyExistsException.class)
-    public ResponseEntity<ErrorDto> handleFileAlreadyExists(Exception ex) {
-        log.warn(ex.getMessage(),ex);
-        return ResponseEntity.status(409).body(new ErrorDto(ex.getMessage()));
+        return buildBadRequestDto(message.orElse(VALIDATION_EXCEPTION));
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<ErrorDto> handleMissingServletRequestParameterException(Exception ex) {
         log.warn(INVALID_REQUEST_BODY, ex);
-        return ResponseEntity.status(400).body(new ErrorDto(INVALID_REQUEST_BODY));
+        return buildBadRequestDto(INVALID_REQUEST_BODY);
     }
 
     @ExceptionHandler(Throwable.class)
     public ResponseEntity<ErrorDto> handleException(Throwable ex) {
         log.error(UNKNOWN_EXCEPTION, ex);
-        return ResponseEntity.status(400).body(new ErrorDto(UNKNOWN_EXCEPTION));
+        return buildBadRequestDto(UNKNOWN_EXCEPTION);
     }
+
+    private ResponseEntity<ErrorDto> buildBadRequestDto(String message) {
+        return ResponseEntity.status(BAD_REQUEST).body(new ErrorDto(message));
+    }
+
+    private ResponseEntity<ErrorDto> buildConflictDto(String message) {
+        return ResponseEntity.status(CONFLICT).body(new ErrorDto(message));
+    }
+    private ResponseEntity<ErrorDto> buildUnauthorizedDto(String message) {
+        return ResponseEntity.status(UNAUTHORIZED).body(new ErrorDto(message));
+    }
+
+
 }

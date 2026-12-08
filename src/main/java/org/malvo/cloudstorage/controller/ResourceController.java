@@ -53,11 +53,10 @@ public class ResourceController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, fileResource.contentDisposition())
                 .body(fileResource.stream());
     }
-
     @PostMapping("/move")
     public ResponseEntity<?> move(
             @RequestParam("from") @NotBlank String from,
-            @RequestParam("to") @NotBlank String to,
+            @RequestParam("to") String to,
             @AuthenticationPrincipal AppUserDetails user) {
         ResourceResponseDto dto = dataStorageService.move(user.getId(), from, to);
         return ResponseEntity.ok(dto);

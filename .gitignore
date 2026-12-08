@@ -12,10 +12,6 @@ target/
 .settings
 .springBeans
 .sts4-cache
-### Docker files ###
-src/.env
-src/dockerfile
-src/docker-compose.yaml
 
 ### IntelliJ IDEA ###
 .idea

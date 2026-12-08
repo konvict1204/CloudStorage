@@ -5,11 +5,15 @@ import lombok.Getter;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass
-public class HelperUtil {
+public class DirectoryUtil {
 
-    public boolean isDirectory(String fullPath){
-        return fullPath.endsWith("/");
+    public boolean isDirectory(String path){
+        return path.endsWith("/");
     }
+    public boolean isNotDirectory(String path){
+        return !isDirectory(path);
+    }
+
 
     public ParsedPath parsedPath(String path){
 

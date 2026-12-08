@@ -31,13 +31,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.malvo.cloudstorage.exception.ErrorMessages.*;
-import static org.malvo.cloudstorage.util.HelperUtil.*;
+import static org.malvo.cloudstorage.util.DirectoryUtil.*;
 
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class DataStorageServiceImpl implements DataStorageService {
+public class MinioDataStorage implements DataStorageService {
     @Value("${minio.bucket}")
     private String bucket;
 
@@ -103,19 +103,25 @@ public class DataStorageServiceImpl implements DataStorageService {
     public ResourceResponseDto move(long id, String from, String to) {
         from = normalize(from);
         to = normalize(to);
-
         log.info("Move recourse from {} to {} for id {}", from, to, id);
-
         String fullFrom = getFullPath(id, from);
         String fullTo = getFullPath(id, to);
 
+        if(resourceDoesntExist(fullFrom)) throw new ResourceNotFoundException(RESOURCE_NOT_FOUND);
         if (resourceExists(fullTo)) throw new ResourceAlreadyExistsException(RESOURCE_TO_ALREADY_EXISTS.formatted(to));
 
-        copyObject(fullFrom, fullTo);
+        if (isDirectory(fullFrom)) {
+            if(isNotDirectory(fullTo)) throw new RuntimeException("Копирование папки не в папку");
 
-        removeFile(fullFrom);
-
-        return getFileInfo(fullTo);
+            List<String> toMove = getAllFileFullPathsWithPrefix(fullFrom);
+            for (String path : toMove) {
+                cutObject(path, path.replace(fullFrom, fullTo));
+            }
+            return getDirectoryInfo(fullTo);
+        } else {
+            cutObject(fullFrom, fullTo);
+            return getFileInfo(fullTo);
+        }
     }
 
     @Override
@@ -166,8 +172,6 @@ public class DataStorageServiceImpl implements DataStorageService {
     }
 
     @Override
-
-
     public ResourceResponseDto createEmptyDirectory(long id, String path) {
         path = normalize(path);
         log.info("Creating empty directory {} for id {}", path, id);
@@ -196,7 +200,6 @@ public class DataStorageServiceImpl implements DataStorageService {
         return new DirectoryResponseDto(parsedPath.getPath(), parsedPath.getFileName());
     }
 
-
     private void uploadFile(String fullPath, MultipartFile file) {
         try (InputStream is = file.getInputStream()) {
             minioClient.putObject(
@@ -214,11 +217,9 @@ public class DataStorageServiceImpl implements DataStorageService {
             throw new RuntimeException(e);
         }
     }
-
     private StreamingResponseBody getFile(String fullPath) {
         return getFileInputStream(fullPath)::transferTo;
     }
-
     private StreamingResponseBody getAllFiles(String fullPath) {
 
         List<String> fullPathList = getAllFileFullPathsWithPrefix(fullPath);
@@ -240,17 +241,13 @@ public class DataStorageServiceImpl implements DataStorageService {
             }
         };
     }
-
     private String removeUserPrefix(String path) {
         int i = path.indexOf("/");
         return path.substring(i + 1);
     }
-
-
     private List<String> getAllFileFullPathsWithPrefix(String fullPath) {
         return getFullPathListWithPrefix(fullPath, true);
     }
-
     private List<String> getFullPathListWithPrefix(String fullPath, boolean recursive) {
         List<String> list = new ArrayList<>();
 
@@ -271,8 +268,6 @@ public class DataStorageServiceImpl implements DataStorageService {
         }
         return list;
     }
-
-
     private void copyObject(String fullFrom, String fullTo) {
         try {
             minioClient.copyObject(
@@ -291,8 +286,10 @@ public class DataStorageServiceImpl implements DataStorageService {
             throw new RuntimeException(e);
         }
     }
-
-
+    private void cutObject(String fullFrom, String fullTo) {
+        copyObject(fullFrom, fullTo);
+        removeFile(fullFrom);
+    }
     private InputStream getFileInputStream(String fullPath) {
         try {
             return minioClient.getObject(
@@ -308,7 +305,6 @@ public class DataStorageServiceImpl implements DataStorageService {
         }
 
     }
-
     private ResourceResponseDto getDirectoryInfo(String fullPath) {
         String path = removeUserPrefix(fullPath);
         ParsedPath parsedPath = parsedPath(path);
@@ -319,7 +315,6 @@ public class DataStorageServiceImpl implements DataStorageService {
                 parsedPath.getFileName()
         );
     }
-
     private ResourceResponseDto getFileInfo(String fullPath) {
         String path = removeUserPrefix(fullPath);
         ParsedPath parsedPath = parsedPath(path);
@@ -330,15 +325,12 @@ public class DataStorageServiceImpl implements DataStorageService {
                 getFileSize(fullPath)
         );
     }
-
-
     private String getContentDisposition(String name) {
         return ContentDisposition.attachment()
                 .filename(name, StandardCharsets.UTF_8)
                 .build()
                 .toString();
     }
-
     private void removeFile(String fullPath) {
         try {
             minioClient.removeObject(
@@ -353,7 +345,6 @@ public class DataStorageServiceImpl implements DataStorageService {
             throw new RuntimeException(e);
         }
     }
-
     private long getFileSize(String fullPath) {
         try {
             StatObjectResponse stat = minioClient.statObject(
@@ -370,11 +361,9 @@ public class DataStorageServiceImpl implements DataStorageService {
         }
 
     }
-
     private boolean resourceDoesntExist(String fullPath) {
         return !resourceExists(fullPath);
     }
-
     private boolean resourceExists(String fullPath) {
         Iterable<Result<Item>> results = minioClient.listObjects(
                 ListObjectsArgs.builder()
@@ -387,24 +376,18 @@ public class DataStorageServiceImpl implements DataStorageService {
 
         return results.iterator().hasNext();
     }
-
     private String parsZipFileName(String path) {
         String p = path.substring(0, path.length() - 1);
         int i = p.lastIndexOf("/");
 
         return p.substring(i + 1) + ".zip";
     }
-
     private String getFullPath(long id, String path) {
         String pathTemplate = "user-%s-files/";
         return pathTemplate.formatted(id) + path;
     }
-
-
     private String normalize(String path) {
         return path.trim();
     }
-
-
 }
 

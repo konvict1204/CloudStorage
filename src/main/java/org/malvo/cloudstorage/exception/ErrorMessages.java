@@ -15,6 +15,10 @@ public class ErrorMessages {
     public final static String INVALID_OR_MISSING_PATH_TO_NEW_DIRECTORY = "Невалидный или отсутствующий путь к новой папке";
 
     public final static String VALIDATION_EXCEPTION = "Ошибка валидации";
+    public final static String USERNAME_CONSTRAINT_VIOLATION = "Имя пользователя должно быть от 8 до 32 символов";
+    public final static String EMPTY_USERNAME_CONSTRAINT_VIOLATION = "Имя пользователя не должно быть пустым";
+    public final static String PASSWORD_CONSTRAINT_VIOLATION = "Пароль должен быть от 8 до 72 символов";
+    public final static String EMPTY_PASSWORD_CONSTRAINT_VIOLATION = "Пароль не должен быть пустым";
     public final static String USERNAME_ALREADY_EXISTS = "Username занят";
     public final static String USERNAME_OR_PASSWORD_IS_WRONG = "Неверные данные";
     public final static String USER_NOT_AUTHENTICATED = "Запрос исполняется неавторизованным юзером";

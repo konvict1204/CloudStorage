@@ -19,7 +19,7 @@ spring:
       port: 6379
       password: 12345678
 minio:
-  url: http://localhost:9090
+  url: http://localhost:9000
   username: admin
   password: 12345678
   bucket: user-files

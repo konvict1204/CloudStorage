@@ -23,7 +23,7 @@ public class SecurityConfig {
                 csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/config.js","/index.html","/assets/**"
-                                ,"/api/auth/**","/login","/registration").permitAll()
+                                ,"/api/auth/**","/login","/registration","/files/").permitAll()
                         .requestMatchers("/api/user/**").authenticated()
                         .anyRequest().authenticated())
                 .exceptionHandling(

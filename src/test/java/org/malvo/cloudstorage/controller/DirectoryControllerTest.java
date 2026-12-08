@@ -66,6 +66,18 @@ public class DirectoryControllerTest {
             verifyNoInteractions(dataStorageService);
         }
         @Test
+        void getDirectoryContentFailure400IfPathContainsForbiddenSymbols() {
+            assertThat(mockMvc.get().uri("/api/directory")
+                    .with(user(appUserDetails))
+            )
+                    .hasStatus(400)
+                    .hasContentType(MediaType.APPLICATION_JSON)
+                    .bodyJson()
+                    .extractingPath("$.message").isEqualTo(INVALID_OR_MISSING_PATH);
+            verifyNoInteractions(dataStorageService);
+        }
+
+        @Test
         void getDirectoryContentFailure404IfPathAlreadyExists() {
             doThrow(new ResourceNotFoundException(DIRECTORY_DOESNT_EXIST))
                     .when(dataStorageService).getDirectoryContent(1L, "test/");
@@ -153,5 +165,6 @@ public class DirectoryControllerTest {
 
             verify(dataStorageService).createEmptyDirectory(1L, "test/test2/");
         }
+
     }
 }

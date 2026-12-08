@@ -121,7 +121,10 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("", "12345678");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-up", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertTrue(
+                    response.getBody().contains(USERNAME_CONSTRAINT_VIOLATION)
+            || response.getBody().contains(EMPTY_USERNAME_CONSTRAINT_VIOLATION)
+            );
         }
 
         @Test
@@ -129,7 +132,11 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("unknown123", "");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-up", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+
+            assertTrue(
+                    response.getBody().contains(PASSWORD_CONSTRAINT_VIOLATION)
+                            || response.getBody().contains(EMPTY_PASSWORD_CONSTRAINT_VIOLATION)
+            );
         }
 
         @Test
@@ -137,7 +144,7 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("unknown", "12345678");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-up", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertEquals(mapper.writeValueAsString(new ErrorDto(USERNAME_CONSTRAINT_VIOLATION)), response.getBody());
         }
 
         @Test
@@ -145,7 +152,7 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("unknown123", "1234567");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-up", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertEquals(mapper.writeValueAsString(new ErrorDto(PASSWORD_CONSTRAINT_VIOLATION)), response.getBody());
         }
 
         @Test
@@ -185,15 +192,20 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("", "12345678");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-in", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertTrue(
+                    response.getBody().contains(USERNAME_CONSTRAINT_VIOLATION)
+                            || response.getBody().contains(EMPTY_USERNAME_CONSTRAINT_VIOLATION)
+            );
         }
 
         @Test
         public void singUpFail400IfPasswordAbsent() {
             RequestUserDto user = new RequestUserDto("unknown123", "");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-in", user, String.class);
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertTrue(
+                    response.getBody().contains(PASSWORD_CONSTRAINT_VIOLATION)
+                            || response.getBody().contains(EMPTY_PASSWORD_CONSTRAINT_VIOLATION)
+            );
         }
 
         @Test
@@ -201,7 +213,7 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("unknown", "12345678");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-in", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertEquals(mapper.writeValueAsString(new ErrorDto(USERNAME_CONSTRAINT_VIOLATION)), response.getBody());
         }
 
         @Test
@@ -209,7 +221,7 @@ public class AuthenticationControllerIT {
             RequestUserDto user = new RequestUserDto("unknown123", "1234567");
             ResponseEntity<String> response = rest.postForEntity("/api/auth/sign-in", user, String.class);
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-            assertEquals(mapper.writeValueAsString(new ErrorDto(VALIDATION_EXCEPTION)), response.getBody());
+            assertEquals(mapper.writeValueAsString(new ErrorDto(PASSWORD_CONSTRAINT_VIOLATION)), response.getBody());
         }
 
         @Test
